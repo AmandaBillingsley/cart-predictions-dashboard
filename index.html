@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shop App Cart Predictions - Success Criteria</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #232633;
+    --border: #2e3244;
+    --text: #e1e4ed;
+    --text-muted: #8b8fa3;
+    --green: #34d399;
+    --green-bg: rgba(52,211,153,.12);
+    --blue: #60a5fa;
+    --blue-bg: rgba(96,165,250,.12);
+    --purple: #a78bfa;
+    --purple-bg: rgba(167,139,250,.12);
+    --orange: #fb923c;
+    --orange-bg: rgba(251,146,60,.12);
+    --red: #f87171;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
+  .container { max-width:1100px; margin:0 auto; padding:24px; }
+
+  header { margin-bottom:32px; }
+  header h1 { font-size:24px; font-weight:700; margin-bottom:4px; }
+  header p { color:var(--text-muted); font-size:14px; }
+  header a { color:var(--blue); text-decoration:none; }
+
+  .tabs { display:flex; gap:4px; margin-bottom:24px; border-bottom:1px solid var(--border); }
+  .tab { padding:10px 20px; font-size:14px; font-weight:500; color:var(--text-muted); background:none; border:none;
+         cursor:pointer; border-bottom:2px solid transparent; transition:.15s; }
+  .tab:hover { color:var(--text); }
+  .tab.active { color:var(--green); border-bottom-color:var(--green); }
+  .tab-content { display:none; }
+  .tab-content.active { display:block; }
+
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; margin-bottom:32px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:20px; }
+  .card .label { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; margin-bottom:8px; }
+  .card .value { font-size:28px; font-weight:700; margin-bottom:4px; }
+  .card .sub { font-size:13px; color:var(--text-muted); }
+  .card.green .label { color:var(--green); }
+  .card.green .value { color:var(--green); }
+  .card.blue .label { color:var(--blue); }
+  .card.blue .value { color:var(--blue); }
+  .card.purple .label { color:var(--purple); }
+  .card.purple .value { color:var(--purple); }
+  .card.orange .label { color:var(--orange); }
+  .card.orange .value { color:var(--orange); }
+
+  .chart-container { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:24px; margin-bottom:24px; }
+  .chart-header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px; }
+  .chart-header h3 { font-size:16px; margin:0; }
+  .chart-wrap { position:relative; height:360px; }
+
+  .date-controls { display:flex; align-items:center; gap:8px; }
+  .date-controls label { font-size:12px; color:var(--text-muted); }
+  .date-controls input[type="date"] {
+    background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:5px 10px;
+    color:var(--text); font-size:13px; font-family:inherit;
+  }
+  .date-controls input[type="date"]::-webkit-calendar-picker-indicator { filter:invert(.7); }
+  .quick-ranges { display:flex; gap:4px; }
+  .quick-ranges button {
+    background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:4px 10px;
+    color:var(--text-muted); font-size:12px; cursor:pointer; transition:.15s; font-family:inherit;
+  }
+  .quick-ranges button:hover, .quick-ranges button.active { color:var(--green); border-color:var(--green); }
+
+  .section { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:24px; margin-bottom:24px; }
+  .section h2 { font-size:18px; font-weight:700; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid var(--border); }
+  .section h3 { font-size:15px; font-weight:600; margin:20px 0 8px; color:var(--blue); }
+  .section p, .section li { font-size:14px; color:var(--text-muted); }
+  .section ul { padding-left:20px; margin-bottom:12px; }
+  .section li { margin-bottom:6px; }
+  .section strong { color:var(--text); }
+
+  pre { background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:16px; overflow-x:auto;
+        font-size:13px; line-height:1.5; color:#c9d1d9; margin:12px 0; }
+  code { font-family:'SF Mono',Monaco,Consolas,monospace; }
+
+  .tag { display:inline-block; padding:2px 8px; border-radius:4px; font-size:12px; font-weight:600; }
+  .tag.us { background:var(--blue-bg); color:var(--blue); }
+  .tag.eu { background:var(--purple-bg); color:var(--purple); }
+
+  table { width:100%; border-collapse:collapse; font-size:13px; margin:12px 0; }
+  th, td { padding:8px 12px; text-align:left; border-bottom:1px solid var(--border); }
+  th { color:var(--text-muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  td { color:var(--text); }
+
+  .geo-bars { margin:12px 0; }
+  .geo-bar { display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+  .geo-bar .geo-label { width:80px; font-size:13px; font-weight:500; }
+  .geo-bar .bar-track { flex:1; height:24px; background:var(--bg); border-radius:4px; overflow:hidden; }
+  .geo-bar .bar-fill { height:100%; border-radius:4px; display:flex; align-items:center; padding:0 8px; font-size:11px; font-weight:600; }
+  .geo-bar .bar-fill.us { background:var(--blue-bg); color:var(--blue); }
+  .geo-bar .bar-fill.eu { background:var(--purple-bg); color:var(--purple); }
+  .geo-bar .bar-fill.other { background:rgba(255,255,255,.05); color:var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Shop App Cart Delivery Predictions</h1>
+    <p>Success criteria tracking for <a href="https://vault.shopify.io/gsd/projects/49171-Shop-Promise-Display-delivery-predictions-in-Shop-app-cart">GSD #49171</a> &middot; Data updated <span id="lastDate"></span></p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="dashboard">Dashboard</button>
+    <button class="tab" data-tab="methodology">Queries &amp; Methodology</button>
+  </div>
+
+  <!-- ==================== DASHBOARD TAB ==================== -->
+  <div id="dashboard" class="tab-content active">
+    <div class="cards">
+      <div class="card green">
+        <div class="label">Rough Cart Loads / Day</div>
+        <div class="value" id="card-cartloads"></div>
+        <div class="sub">Shop app cart page + drawer</div>
+      </div>
+      <div class="card blue">
+        <div class="label">Target: Prediction Coverage</div>
+        <div class="value" id="card-target"></div>
+        <div class="sub">Carts showing a delivery prediction</div>
+      </div>
+      <div class="card purple">
+        <div class="label">Actual: Predictions / Day</div>
+        <div class="value" id="card-actual"></div>
+        <div class="sub" id="card-actual-sub"></div>
+      </div>
+      <div class="card orange">
+        <div class="label">Avg Coverage (selected range)</div>
+        <div class="value" id="card-avgcoverage"></div>
+        <div class="sub" id="card-avgcoverage-sub"></div>
+      </div>
+    </div>
+
+    <div class="chart-container">
+      <div class="chart-header">
+        <h3>Daily Cart Prediction Requests vs Outcomes</h3>
+        <div class="date-controls">
+          <div class="quick-ranges">
+            <button data-range="7">7d</button>
+            <button data-range="14" class="active">14d</button>
+            <button data-range="all">All</button>
+          </div>
+          <label>From</label>
+          <input type="date" id="dateFrom">
+          <label>To</label>
+          <input type="date" id="dateTo">
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="dailyChart"></canvas></div>
+    </div>
+
+    <div class="chart-container">
+      <div class="chart-header">
+        <h3>Daily Prediction Coverage Rate</h3>
+      </div>
+      <div class="chart-wrap"><canvas id="coverageChart"></canvas></div>
+    </div>
+
+    <div class="section">
+      <h2>Geo Distribution of Outcomes (latest day)</h2>
+      <div id="geo-section"></div>
+    </div>
+  </div>
+
+  <!-- ==================== METHODOLOGY TAB ==================== -->
+  <div id="methodology" class="tab-content">
+
+    <div class="section">
+      <h2>Prediction Eligibility Conditions</h2>
+      <p>A delivery prediction is displayed in a Shop app cart when <strong>all</strong> of the following are true:</p>
+      <ul>
+        <li><strong>Same fulfillment location:</strong> All items in the cart ship from the same fulfillment location.</li>
+        <li><strong>Domestic US route:</strong> The fulfillment location is in the <strong>United States</strong> AND the buyer is in the <strong>United States</strong>.</li>
+        <li style="list-style:none;margin-top:-2px"><em>&mdash; OR &mdash;</em></li>
+        <li><strong>Domestic Europe* route:</strong> The fulfillment location is in <strong>Europe*</strong> AND the buyer is in <strong>Europe*</strong>.</li>
+      </ul>
+
+      <h3>Europe* Definition</h3>
+      <p>Schengen Area + United Kingdom + Ireland + Cyprus:</p>
+      <table>
+        <tr><th>Group</th><th>Countries</th></tr>
+        <tr><td>Schengen</td><td>AT, BE, HR, CZ, DK, EE, FI, FR, DE, GR, HU, IS, IT, LV, LI, LT, LU, MT, NL, NO, PL, PT, RO, SK, SI, ES, SE, CH</td></tr>
+        <tr><td>Non-Schengen</td><td>GB (United Kingdom), IE (Ireland), CY (Cyprus)</td></tr>
+      </table>
+
+      <h3>Why Carts Don't Get a Prediction</h3>
+      <ul>
+        <li>Items in the cart ship from <strong>multiple fulfillment locations</strong></li>
+        <li>Buyer is outside the US and Europe* (e.g. CA, AU, NZ, MX)</li>
+        <li>Fulfillment location is in a different region than the buyer (cross-border)</li>
+        <li>No trained prediction model for the origin-destination pair</li>
+        <li>Cart has no items or is in an invalid state</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h2>Data Sources &amp; Queries</h2>
+
+      <h3>1. Cart Prediction Requests (client_request)</h3>
+      <p>Every time the cart surface requests a delivery prediction. One row per request.</p>
+      <pre><code>-- Daily sfr_cart prediction requests
+SELECT
+  DATE(event_timestamp) AS dt,
+  COUNT(DISTINCT request_id) AS unique_requests
+FROM `shopify-dw.base.base__monorail_delivery_prediction_client_request`
+WHERE event_timestamp >= '2026-04-01'
+  AND event_timestamp &lt; CURRENT_DATE()
+  AND request_source = 'sfr_cart'
+GROUP BY dt
+ORDER BY dt</code></pre>
+
+      <h3>2. Prediction Outcomes (outcomes)</h3>
+      <p>Predictions that were actually generated and returned to the buyer. Multiple outcomes per request (one per delivery option).</p>
+      <pre><code>-- Daily sfr_cart prediction outcomes
+SELECT
+  DATE(event_timestamp) AS dt,
+  COUNT(*) AS total_outcomes,
+  COUNT(DISTINCT request_id) AS unique_requests
+FROM `shopify-dw.base.base__monorail_delivery_prediction_outcomes`
+WHERE event_timestamp >= '2026-04-01'
+  AND event_timestamp &lt; CURRENT_DATE()
+  AND request_source = 'sfr_cart'
+GROUP BY dt
+ORDER BY dt</code></pre>
+
+      <h3>3. Geo &amp; Brand Breakdown</h3>
+      <pre><code>-- Outcomes by destination country and brand (latest day)
+SELECT
+  destination_country_code,
+  brand,
+  COUNT(*) AS cnt,
+  COUNT(DISTINCT request_id) AS unique_requests
+FROM `shopify-dw.base.base__monorail_delivery_prediction_outcomes`
+WHERE event_timestamp >= DATE_SUB(CURRENT_DATE(), INTERVAL 1 DAY)
+  AND event_timestamp &lt; CURRENT_DATE()
+  AND request_source = 'sfr_cart'
+GROUP BY destination_country_code, brand
+ORDER BY cnt DESC</code></pre>
+
+      <h3>4. Shop App Cart Loads (baseline)</h3>
+      <p>Total Shop app cart syncs per day, representing cart page loads.</p>
+      <pre><code>-- Daily Shop app cart loads
+SELECT
+  COUNT(DISTINCT cart_id) AS unique_carts
+FROM `shopify-dw.base.base__shop_app_cart_synced_5`
+WHERE event_timestamp >= DATE_SUB(CURRENT_DATE(), INTERVAL 1 DAY)
+  AND event_timestamp &lt; CURRENT_DATE()</code></pre>
+
+      <h3>5. All-Surface Cart Geo Distribution</h3>
+      <pre><code>-- Buyer geo from all carts (all surfaces)
+SELECT
+  remote_ip.geo_country AS buyer_country,
+  COUNT(DISTINCT cart_token) AS unique_carts
+FROM `shopify-dw.buyer_activity.carts_daily_summary`
+WHERE date = DATE_SUB(CURRENT_DATE(), INTERVAL 1 DAY)
+GROUP BY buyer_country
+ORDER BY unique_carts DESC
+LIMIT 30</code></pre>
+    </div>
+
+    <div class="section">
+      <h2>Monorail Events Reference</h2>
+      <table>
+        <tr><th>Event</th><th>Table</th><th>What It Captures</th></tr>
+        <tr>
+          <td><strong>delivery_prediction_client_request</strong></td>
+          <td><code>base__monorail_delivery_prediction_client_request</code></td>
+          <td>Every prediction request, including cache hits. Filter <code>request_source = 'sfr_cart'</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>delivery_prediction_model_request</strong></td>
+          <td><code>base__monorail_delivery_prediction_model_request</code></td>
+          <td>When the ML model generates a new prediction (not cache hits).</td>
+        </tr>
+        <tr>
+          <td><strong>delivery_prediction_apply_policy_request</strong></td>
+          <td><code>base__monorail_delivery_prediction_apply_policy_request</code></td>
+          <td>Policy application (DHM live). Adjusts raw model output into buyer-facing dates.</td>
+        </tr>
+        <tr>
+          <td><strong>delivery_prediction_outcomes</strong></td>
+          <td><code>base__monorail_delivery_prediction_outcomes</code></td>
+          <td>Final prediction shown to buyer. Includes brand (shop_promise vs unbranded), delivery dates, shipping cost.</td>
+        </tr>
+      </table>
+      <p style="margin-top:12px"><strong>Key field:</strong> <code>request_source = 'sfr_cart'</code> identifies cart-surface predictions. Use <code>'sfr'</code> for PDP and <code>'checkout_one'</code> for checkout.</p>
+    </div>
+
+    <div class="section">
+      <h2>How to Refresh Data</h2>
+      <p>Run the queries above in BigQuery, then update the <code>DATA</code> object at the top of the <code>&lt;script&gt;</code> block in this HTML file. The charts and cards will re-render automatically from the data.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// =====================================================
+// DATA - Update this object to refresh the dashboard
+// All cards and charts are computed from this data.
+// Format: [date_string, client_requests, outcome_unique_requests]
+// =====================================================
+const DATA = {
+  daily: [
+    // date,        client_requests, outcome_unique_requests
+    ["2026-04-01",   1691466,   1038211],
+    ["2026-04-02",  10883071,   6720387],
+    ["2026-04-03",  10655295,   6778919],
+    ["2026-04-04",   9814254,   6225387],
+    ["2026-04-05",   8144694,   5025527],
+    ["2026-04-06",  11846603,   7277375],
+    ["2026-04-07",  12549968,   7406651],
+    ["2026-04-08",  12143121,   7194367],
+    ["2026-04-09",  12094369,   7233351],
+    ["2026-04-10",  12018874,   7332804],
+    ["2026-04-11",  10075170,   6284536],
+    ["2026-04-12",   8429711,   5065109],
+    ["2026-04-13",  12926560,   7690102],
+    ["2026-04-14",  13235934,   7873790],
+  ],
+  // Approximate daily cart loads (from shop_app_cart_synced)
+  approxCartLoads: 16000000,
+  // Success criteria target
+  coverageTarget: 0.50,
+  // Geo breakdown of outcomes (latest day snapshot)
+  geo: { us: 92.8, europe: 7.2, other: 0.0 },
+  brand: { unbranded: 98.2, promise: 1.8 },
+};
+
+// =====================================================
+// Helpers
+// =====================================================
+function millions(v) { return (v / 1e6).toFixed(1) + 'M'; }
+function pct(v) { return v.toFixed(1) + '%'; }
+function fmtDate(s) {
+  const d = new Date(s + 'T00:00:00');
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+// =====================================================
+// Derive values from DATA
+// =====================================================
+const allDates = DATA.daily.map(d => d[0]);
+const allRequests = DATA.daily.map(d => d[1]);
+const allOutcomes = DATA.daily.map(d => d[2]);
+
+// Latest day with data (for cards)
+const latest = DATA.daily[DATA.daily.length - 1];
+const latestDate = fmtDate(latest[0]);
+const latestOutcomes = latest[2];
+const latestRequests = latest[1];
+const latestCoverage = (latestOutcomes / DATA.approxCartLoads) * 100;
+
+// Populate cards
+document.getElementById('lastDate').textContent = latestDate;
+document.getElementById('card-cartloads').textContent = '~' + millions(DATA.approxCartLoads);
+document.getElementById('card-target').textContent = '~' + pct(DATA.coverageTarget * 100);
+document.getElementById('card-actual').textContent = '~' + millions(latestOutcomes);
+document.getElementById('card-actual-sub').textContent =
+  pct(latestCoverage) + ' of cart loads (' + latestDate + ')';
+
+// Geo section
+const geoHtml = `
+  <div class="geo-bars">
+    <div class="geo-bar">
+      <span class="geo-label"><span class="tag us">US</span></span>
+      <div class="bar-track"><div class="bar-fill us" style="width:${DATA.geo.us}%">${DATA.geo.us}%</div></div>
+    </div>
+    <div class="geo-bar">
+      <span class="geo-label"><span class="tag eu">Europe*</span></span>
+      <div class="bar-track"><div class="bar-fill eu" style="width:${DATA.geo.europe}%">${DATA.geo.europe}%</div></div>
+    </div>
+    <div class="geo-bar">
+      <span class="geo-label" style="font-size:12px;color:var(--text-muted)">Other</span>
+      <div class="bar-track"><div class="bar-fill other" style="width:${Math.max(DATA.geo.other, 0.5)}%"></div></div>
+    </div>
+  </div>
+  <p style="margin-top:12px">
+    <strong>Brand:</strong> ${DATA.brand.unbranded}% unbranded (non-Promise) &middot; ${DATA.brand.promise}% Shop Promise
+  </p>`;
+document.getElementById('geo-section').innerHTML = geoHtml;
+
+// =====================================================
+// Tab switching
+// =====================================================
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.tab).classList.add('active');
+  });
+});
+
+// =====================================================
+// Date range filtering
+// =====================================================
+let dateFrom = allDates[0];
+let dateTo = allDates[allDates.length - 1];
+
+const dateFromEl = document.getElementById('dateFrom');
+const dateToEl = document.getElementById('dateTo');
+dateFromEl.value = dateFrom;
+dateToEl.value = dateTo;
+dateFromEl.min = allDates[0];
+dateFromEl.max = allDates[allDates.length - 1];
+dateToEl.min = allDates[0];
+dateToEl.max = allDates[allDates.length - 1];
+
+function getFilteredData() {
+  return DATA.daily.filter(d => d[0] >= dateFrom && d[0] <= dateTo);
+}
+
+function updateAvgCard(filtered) {
+  // Skip first day (partial launch) for avg if it's Apr 1
+  const forAvg = filtered.filter(d => d[0] !== '2026-04-01');
+  if (forAvg.length === 0) {
+    document.getElementById('card-avgcoverage').textContent = '--';
+    document.getElementById('card-avgcoverage-sub').textContent = '';
+    return;
+  }
+  const avgOutcomes = forAvg.reduce((s, d) => s + d[2], 0) / forAvg.length;
+  const avgCoverage = (avgOutcomes / DATA.approxCartLoads) * 100;
+  document.getElementById('card-avgcoverage').textContent = pct(avgCoverage);
+  document.getElementById('card-avgcoverage-sub').textContent =
+    '~' + millions(avgOutcomes) + ' avg outcomes/day (' + forAvg.length + ' days)';
+}
+
+// =====================================================
+// Charts
+// =====================================================
+Chart.defaults.color = '#8b8fa3';
+Chart.defaults.borderColor = '#2e3244';
+Chart.defaults.font.family = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif";
+
+let dailyChart, coverageChart;
+
+function renderCharts() {
+  const filtered = getFilteredData();
+  const labels = filtered.map(d => fmtDate(d[0]));
+  const requests = filtered.map(d => d[1]);
+  const outcomes = filtered.map(d => d[2]);
+  const coverageData = filtered.map(d => (d[2] / DATA.approxCartLoads) * 100);
+
+  updateAvgCard(filtered);
+
+  // Destroy old charts
+  if (dailyChart) dailyChart.destroy();
+  if (coverageChart) coverageChart.destroy();
+
+  dailyChart = new Chart(document.getElementById('dailyChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Prediction Requests',
+          data: requests,
+          backgroundColor: 'rgba(96,165,250,.35)',
+          borderColor: 'rgba(96,165,250,.8)',
+          borderWidth: 1,
+          borderRadius: 4,
+          order: 2,
+        },
+        {
+          label: 'Predictions Shown (outcomes)',
+          data: outcomes,
+          backgroundColor: 'rgba(52,211,153,.35)',
+          borderColor: 'rgba(52,211,153,.8)',
+          borderWidth: 1,
+          borderRadius: 4,
+          order: 1,
+        },
+        {
+          label: 'Approx. cart loads (~16M)',
+          data: labels.map(() => DATA.approxCartLoads),
+          type: 'line',
+          borderColor: 'rgba(251,146,60,.6)',
+          borderDash: [6, 4],
+          borderWidth: 2,
+          pointRadius: 0,
+          fill: false,
+          order: 0,
+        },
+        {
+          label: 'Target: 50% coverage (~8M)',
+          data: labels.map(() => DATA.approxCartLoads * DATA.coverageTarget),
+          type: 'line',
+          borderColor: 'rgba(167,139,250,.6)',
+          borderDash: [6, 4],
+          borderWidth: 2,
+          pointRadius: 0,
+          fill: false,
+          order: 0,
+        },
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + (ctx.parsed.y != null ? millions(ctx.parsed.y) : 'N/A') } },
+        legend: { position: 'top', labels: { usePointStyle: true, pointStyle: 'rectRounded', padding: 16, font: { size: 12 } } },
+      },
+      scales: {
+        y: { beginAtZero: true, ticks: { callback: v => millions(v) }, grid: { color: 'rgba(46,50,68,.5)' } },
+        x: { grid: { display: false } },
+      },
+    },
+  });
+
+  coverageChart = new Chart(document.getElementById('coverageChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Coverage % (predictions shown / ~16M cart loads)',
+          data: coverageData,
+          borderColor: 'rgba(52,211,153,.9)',
+          backgroundColor: 'rgba(52,211,153,.1)',
+          borderWidth: 2.5,
+          pointRadius: 4,
+          pointBackgroundColor: 'rgba(52,211,153,1)',
+          fill: true,
+          tension: 0.3,
+        },
+        {
+          label: 'Target: 50%',
+          data: labels.map(() => DATA.coverageTarget * 100),
+          borderColor: 'rgba(251,146,60,.6)',
+          borderDash: [6, 4],
+          borderWidth: 2,
+          pointRadius: 0,
+          fill: false,
+        },
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + (ctx.parsed.y != null ? ctx.parsed.y.toFixed(1) + '%' : 'N/A') } },
+        legend: { position: 'top', labels: { usePointStyle: true, pointStyle: 'rectRounded', padding: 16, font: { size: 12 } } },
+      },
+      scales: {
+        y: { min: 0, max: 70, ticks: { callback: v => v + '%' }, grid: { color: 'rgba(46,50,68,.5)' } },
+        x: { grid: { display: false } },
+      },
+    },
+  });
+}
+
+// =====================================================
+// Date control events
+// =====================================================
+function setRange(days) {
+  if (days === 'all') {
+    dateFrom = allDates[0];
+    dateTo = allDates[allDates.length - 1];
+  } else {
+    dateTo = allDates[allDates.length - 1];
+    const idx = Math.max(0, allDates.length - days);
+    dateFrom = allDates[idx];
+  }
+  dateFromEl.value = dateFrom;
+  dateToEl.value = dateTo;
+  renderCharts();
+}
+
+document.querySelectorAll('.quick-ranges button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.quick-ranges button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    setRange(btn.dataset.range === 'all' ? 'all' : parseInt(btn.dataset.range));
+  });
+});
+
+dateFromEl.addEventListener('change', () => {
+  dateFrom = dateFromEl.value;
+  document.querySelectorAll('.quick-ranges button').forEach(b => b.classList.remove('active'));
+  renderCharts();
+});
+dateToEl.addEventListener('change', () => {
+  dateTo = dateToEl.value;
+  document.querySelectorAll('.quick-ranges button').forEach(b => b.classList.remove('active'));
+  renderCharts();
+});
+
+// Initial render
+renderCharts();
+</script>
+</body>
+</html>
